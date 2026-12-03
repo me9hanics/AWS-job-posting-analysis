@@ -179,3 +179,16 @@ def analyze_text_language(texts) -> list:
         else:
             results.append(None)
     return results
+
+
+def analyze_postings_language(
+    postings,
+    description_key="description",
+    **_kwargs,
+):
+    """Annotate postings with detected language based on description text."""
+    descriptions = [posting.get(description_key, "") for posting in postings.values()]
+    languages = analyze_text_language(descriptions)
+    for key, language in zip(postings.keys(), languages):
+        postings[key]["language"] = language
+    return postings

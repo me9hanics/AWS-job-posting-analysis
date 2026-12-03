@@ -1,6 +1,6 @@
 # B34 — Move profile rules and delete the empty modules
 
-Status: todo · Milestone: M6 Profiles · Phase 6 · Size: M
+Status: done · Milestone: M6 Profiles · Phase 6 · Size: M
 
 - Depends on: B33
 - Files: `src/jobscraping/profiles/dani.py`,
