@@ -1,14 +1,24 @@
+import json
 import tempfile
 import unittest
-import json
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
-from jobscraping.processing.derive_profile_postings import derive_profile_postings
-from jobscraping.profiles.dani import DANI_INTERESTS, DANI_LANGUAGE_POLICY
+from jobscraping.pipelines.dani import (
+    derive_dani_postings as derive_profile_postings,
+)
+from jobscraping.pipelines.dani import (
+    load_profile_history,
+)
+from jobscraping.processing.derive import (
+    derive_profile_postings as derive_generic_profile_postings,
+)
+from jobscraping.profiles import dani
+from jobscraping.profiles.dani import DANI_INTERESTS, DANI_LANGUAGE_POLICY, DANI_PROFILE
 from jobscraping.scrapers.steps import Step
 from schedule.dani_collect import get_dani_postings
-from unittest.mock import patch
 
 
 def posting(title="Account Manager", description="We work with our customers and you will help us grow.", **fields):
@@ -18,6 +28,46 @@ def posting(title="Account Manager", description="We work with our customers and
 
 
 class DaniProfileTests(unittest.TestCase):
+    def test_language_annotations_are_authoritative_with_missing_value_fallback(self):
+        record = posting(
+            description="German C1 required",
+            language="en",
+            guessed_required_languages={"English": "required"},
+        )
+        empty_annotations = posting(
+            description="German C1 required",
+            language=None,
+            guessed_required_languages={},
+        )
+        missing_annotations = posting(
+            description="We need good German B2. We will work with our customers."
+        )
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
+            data = derive_generic_profile_postings(
+                {
+                    "id": record,
+                    "empty": empty_annotations,
+                    "missing": missing_annotations,
+                },
+                config=replace(DANI_PROFILE, name="alternate", threshold=None),
+                profile=dani,
+                path=folder,
+                previous_history={},
+            )
+
+        self.assertEqual(data["results"]["id"]["language"], "en")
+        self.assertEqual(
+            data["results"]["id"]["guessed_required_languages"],
+            {"English": "required"},
+        )
+        self.assertIsNone(data["results"]["empty"]["language"])
+        self.assertEqual(data["results"]["empty"]["guessed_required_languages"], {})
+        self.assertEqual(data["results"]["missing"]["language"], "en")
+        self.assertEqual(
+            data["results"]["missing"]["guessed_required_languages"],
+            {"German": "B2"},
+        )
+
     def test_cached_scores_are_recomputed_and_known_reappearances_are_not_new(self):
         previous = {
             "known": posting(points=-9, first_collected_on="2026-10-01"),
@@ -104,8 +154,14 @@ class DaniProfileTests(unittest.TestCase):
             first = derive_profile_postings(raw, path=folder, previous_history=old)
             self.assertEqual(first["results"], {})
             policy = {**DANI_LANGUAGE_POLICY, "fluent": -.5}
-            second = derive_profile_postings(raw, path=folder, language_policy=policy)
-            third = derive_profile_postings(raw, path=folder, language_policy=policy)
+            history = load_profile_history(folder)
+            second = derive_profile_postings(
+                raw, path=folder, previous_history=history, language_policy=policy
+            )
+            third = derive_profile_postings(
+                raw, path=folder, previous_history=load_profile_history(folder),
+                language_policy=policy,
+            )
             self.assertEqual(second["added"], {})
             self.assertEqual(second["results"], third["results"])
             self.assertGreater(second["results"]["id"]["points"], 0)
@@ -113,11 +169,8 @@ class DaniProfileTests(unittest.TestCase):
             self.assertEqual(stored["id"]["first_collected_on"], "2026-09-01")
             self.assertNotIn("stale", stored["id"]["keywords"])
             self.assertEqual(stored["id"]["points"], second["results"]["id"]["points"])
-            baseline = list(Path(folder).glob("migration_baseline_*.json"))
-            self.assertEqual(len(baseline), 1)
-            self.assertEqual(json.loads(baseline[0].read_text())["id"]["points"], 99)
 
-    def test_native_low_scores_and_title_exclusions_stay_in_candidate_artifacts(self):
+    def test_native_low_scores_and_title_exclusions_stay_in_history_but_not_current(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
             data = derive_profile_postings({
                 "native": posting(description="Native German required"),
@@ -125,8 +178,68 @@ class DaniProfileTests(unittest.TestCase):
                 "director": posting(title="Sales Director"),
             }, path=folder, previous_history={})
             self.assertEqual(data["results"], {})
-            for name in ("current_postings.json", "postings_history.json", "newly_added_postings.json"):
-                self.assertEqual(set(json.loads((Path(folder) / name).read_text())), {"native", "low", "director"})
+            self.assertEqual(
+                json.loads((Path(folder) / "current_postings.json").read_text()), {}
+            )
+            self.assertEqual(
+                json.loads((Path(folder) / "newly_added_postings.json").read_text()),
+                {},
+            )
+            self.assertEqual(
+                set(json.loads((Path(folder) / "postings_history.json").read_text())),
+                {"native", "low", "director"},
+            )
+
+    def test_generic_artifacts_keep_below_threshold_candidates_in_history_only(self):
+        records = {
+            "selected": posting(title="Sales Operations Manager", description=""),
+            "below_threshold": posting(
+                title="Business Analyst", description="German C1 required"
+            ),
+        }
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
+            data = derive_generic_profile_postings(
+                records,
+                config=DANI_PROFILE,
+                profile=dani,
+                path=folder,
+                previous_history={},
+            )
+            current = json.loads(
+                (Path(folder) / "current_postings.json").read_text()
+            )
+            history = json.loads(
+                (Path(folder) / "postings_history.json").read_text()
+            )
+            newly_added = json.loads(
+                (Path(folder) / "newly_added_postings.json").read_text()
+            )
+
+        self.assertEqual(set(data["results"]), {"selected"})
+        self.assertEqual(set(current), set(data["results"]))
+        self.assertIn("selected", current)
+        self.assertIn("selected", history)
+        self.assertIn("below_threshold", history)
+        self.assertNotIn("below_threshold", current)
+        self.assertEqual(set(newly_added), {"selected"})
+
+    def test_generic_known_reappearance_is_not_written_as_newly_added(self):
+        previous = {"known": posting(points=1)}
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
+            data = derive_generic_profile_postings(
+                {"known": posting(title="Sales Operations Manager", description="")},
+                config=DANI_PROFILE,
+                profile=dani,
+                path=folder,
+                previous_history=previous,
+            )
+            newly_added = json.loads(
+                (Path(folder) / "newly_added_postings.json").read_text()
+            )
+
+        self.assertIn("known", data["results"])
+        self.assertEqual(data["added"], {})
+        self.assertEqual(newly_added, {})
 
     def test_all_63_interests_are_candidates_and_substrings_do_not_exclude(self):
         interests = [label for labels in DANI_INTERESTS.values() for label in labels]
@@ -187,7 +300,10 @@ class DaniProfileTests(unittest.TestCase):
     def test_previous_file_fallback_keeps_known_ids_out_of_new_feed(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
             (Path(folder) / "postings_2026-10-01.json").write_text(json.dumps({"known": posting(points=-5)}))
-            data = derive_profile_postings({"known": posting()}, path=folder)
+            history = load_profile_history(folder)
+            data = derive_profile_postings(
+                {"known": posting()}, path=folder, previous_history=history
+            )
             self.assertIn("known", data["results"])
             self.assertEqual(data["added"], {})
 
