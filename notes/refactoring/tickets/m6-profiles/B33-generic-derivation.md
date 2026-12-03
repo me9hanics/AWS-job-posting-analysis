@@ -1,10 +1,11 @@
 # B33 — Make derivation generic
 
-Status: todo · Milestone: M6 Profiles · Phase 6 · Size: L
+Status: done · Milestone: M6 Profiles · Phase 6 · Size: L
 
 - Depends on: B27, B28, B32
 - Files: `src/jobscraping/processing/derive.py`,
-  `src/jobscraping/processing/derive_profile_postings.py`
+  `src/jobscraping/processing/derive_profile_postings.py` (deleted; the Dani
+  binding moves to `src/jobscraping/pipelines/dani.py`), tests
 
 ## Do
 
