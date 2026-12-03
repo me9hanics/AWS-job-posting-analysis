@@ -1,6 +1,6 @@
 # B32 — Add `ProfileConfig`
 
-Status: todo · Milestone: M6 Profiles · Phase 6 · Size: M
+Status: done · Milestone: M6 Profiles · Phase 6 · Size: M
 
 - Depends on: B07
 - Files: `src/jobscraping/config/models.py`, `src/jobscraping/profiles/dani.py`

@@ -127,10 +127,17 @@ files. It also splits the grouped non-empty merge rule out as B27a.
 
 | ID | Ticket | Depends on | Status |
 | --- | --- | --- | --- |
-| B32 | [Add `ProfileConfig`](m6-profiles/B32-profile-config.md) | B07 | todo |
+| B32 | [Add `ProfileConfig`](m6-profiles/B32-profile-config.md) | B07 | done |
 | B33 | [Make derivation generic](m6-profiles/B33-generic-derivation.md) | B27, B28, B32 | todo |
 | B34 | [Move profile rules and delete the empty modules](m6-profiles/B34-profile-rules.md) | B33 | todo |
 | B35 | [Make profile current selected-only](m6-profiles/B35-selected-only-current.md) | B33, B34 | todo |
+
+The milestone flow is
+[implementation-flow.md](m6-profiles/implementation-flow.md). It records the
+profile contract (a module of plain functions plus `ProfileConfig`, no wrapper),
+the deletion of `processing/derive_profile_postings.py` in favour of the
+`pipelines/dani.py` binding, the evidence-based language policy, and B35's
+selected-only current artifact.
 
 ### M7 — Stages (phase 7)
 

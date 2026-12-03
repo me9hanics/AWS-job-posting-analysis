@@ -233,7 +233,7 @@ class ProfileConfig:
     salary_bearable: int = 4100
     locations_primary: tuple[str, ...] = ()
     locations_secondary: tuple[str, ...] = ()
-    scoring: Mapping[str, float] = field(default_factory=dict)
+    scoring: Mapping[str, object] = field(default_factory=dict)
     language: Mapping[str, object] = field(default_factory=dict)
     outputs: Mapping[str, object] = field(default_factory=dict)
 ```

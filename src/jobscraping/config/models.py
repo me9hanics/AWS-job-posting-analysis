@@ -6,6 +6,20 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 
+@dataclass(frozen=True)
+class ProfileConfig:
+    """The tunable values used to assess postings for one profile."""
+
+    name: str
+    threshold: float = 0.01
+    salary_bearable: int = 4100
+    locations_primary: tuple[str, ...] = ()
+    locations_secondary: tuple[str, ...] = ()
+    scoring: Mapping[str, object] = field(default_factory=dict)
+    language: Mapping[str, object] = field(default_factory=dict)
+    outputs: Mapping[str, object] = field(default_factory=dict)
+
+
 def _digest_value(value):
     """Fallback for override values that JSON cannot serialize."""
     if isinstance(value, (set, frozenset)):
