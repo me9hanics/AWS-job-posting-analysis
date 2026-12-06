@@ -28,11 +28,10 @@ Profile, under `data/save/postings/<profile>/`:
 
 | File | Producer | Meaning |
 | --- | --- | --- |
-| `postings_history.json` | derivation | all candidates seen, with scores |
-| `current_postings.json` | derivation | candidates or selected postings depending on `only_thresholded_stored` |
-| `newly_added_postings.json` | derivation | candidates absent from the pre-merge profile history |
+| `postings_history.json` | derivation | every candidate seen (including below-threshold and excluded ones), with scores |
+| `current_postings.json` | derivation | selected postings only (exclusion flags and threshold applied) |
+| `newly_added_postings.json` | derivation | selected postings whose key was absent from the previous profile history; the delta is computed before selection |
 | `newly_added_history.md` | `log_to_markdown` | human-readable log |
-| `migration_baseline_<date>.json` | derivation | one-time copy of the previous history before a migration run |
 | `postings_<timestamp>.json` | derivation, `efficient_storing=False` | debugging dump of all candidates |
 
 Other outputs: `data/save/excels/`, `data/save/companies/`, plus legacy
@@ -74,7 +73,7 @@ current code.
 | incomplete-run artifact | acquisition quality gate | humans, pipeline failure handling |
 | profile history/candidates/current/newly-added | profile derivation | outputs, next derivation |
 | Excel, Markdown, email | outputs | humans |
-| baseline and debug dumps | migration tooling | humans |
+| debug dumps | migration tooling | humans |
 
 No profile writes to the universal folder. No universal stage reads a profile
 folder. The Dani scoped collection writes under its own `collections/dani/`
@@ -231,7 +230,7 @@ fixtures before the data layer moves.
 | --- | --- | --- | --- |
 | collect | `CollectionConfig`, optional seed history | chunks, run report, incomplete-run on failure | scope digest + unit + step |
 | store universal | chunks or facts, previous universal files | universal current/history/newly-added/scope (history-only is a later option, Q32) | scope digest |
-| derive profile | **input records supplied by the caller** (in practice the universal current file), `ProfileConfig`, profile functions, profile history | profile candidates/history/current/newly-added/baseline | profile name |
+| derive profile | **input records supplied by the caller** (in practice the universal current file), `ProfileConfig`, profile functions, profile history | profile candidates/history/current/newly-added | profile name |
 | outputs | profile current/newly-added | Excel, Markdown, email | profile + run date |
 
 A policy change makes a derivation rerun a new derivation, not a continuation.
@@ -263,7 +262,7 @@ Still implementation details, decided during Phase 4:
   path;
 - whether `collection_scope.json` remains once the YAML config plus
   `scope_digest()` is authoritative (keep it until the catalog replaces it);
-- whether `migration_baseline_*` and `postings_<timestamp>.json` survive;
+- whether `postings_<timestamp>.json` survives;
 - one vault file per state or a partitioned store, if file size ever matters.
 
 The only design question still open is Q16, the compatibility layer. See

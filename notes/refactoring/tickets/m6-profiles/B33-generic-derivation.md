@@ -31,6 +31,11 @@ fixtures still work — but do not overwrite a supplied annotation.
 `keywords`, `role_families`, `points`, `language_adjustment`,
 `language_excluded` and `profile_excluded` stay derivation output.
 
+The Dani binding accepts the legacy config keywords still passed by existing
+callers — `rankings`, `salary_bearable` and `language_policy` — and maps them
+onto `ProfileConfig`. Other keywords (for example `keywords`) are ignored:
+scoring vocabulary is owned by the profile module, not the pipeline signature.
+
 ## Done when
 
 - `processing/derive.py` imports no profile module and loads no input file.

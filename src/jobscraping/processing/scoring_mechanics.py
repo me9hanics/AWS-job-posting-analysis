@@ -61,6 +61,8 @@ def rank_postings(
     dropoff_bearable_ratio=1.4,
     overwrite=True,
     locations_desired: List | None = None,
+    # TODO: the public spelling "secodary" predates this module; rename to
+    # "secondary" when the remaining callers can change together.
     locations_secodary: List | None = None,
     **_kwargs,
 ):

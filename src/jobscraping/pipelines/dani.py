@@ -32,8 +32,6 @@ def derive_dani_postings(
         ("salary_bearable", "salary_bearable"),
         ("language_policy", "language"),
         ("threshold", "threshold"),
-        ("locations_primary", "locations_primary"),
-        ("locations_secondary", "locations_secondary"),
     ):
         if argument in kwargs:
             legacy_config[field] = kwargs.pop(argument)

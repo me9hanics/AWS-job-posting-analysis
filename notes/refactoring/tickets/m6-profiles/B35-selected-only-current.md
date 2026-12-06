@@ -21,3 +21,9 @@ Status: done · Milestone: M6 Profiles · Phase 6 · Size: S
 - The Dani test baseline is updated deliberately, not incidentally.
 - New code passes `ruff` and `ty`; findings in untouched old code are reported,
   not fixed ([checks](../README.md#linting-and-typing)).
+
+## Known findings
+
+- Ruff, `tests/test_dani_profile.py`: `RUF012` on the class-level mutable list.
+- ty: remaining findings are in untouched files (for example
+  `io/files_io.py`), not introduced by this ticket.
