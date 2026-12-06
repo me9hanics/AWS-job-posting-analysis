@@ -6,6 +6,8 @@ schedule/*
 !schedule/tech_filter.py
 notes/raw/*
 notes/refactoring/raw/
+notes/kedro-template-reference/*
+/.scratch/
 
 ##########################
 # KEDRO PROJECT
