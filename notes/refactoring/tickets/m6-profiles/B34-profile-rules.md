@@ -4,7 +4,11 @@ Status: done · Milestone: M6 Profiles · Phase 6 · Size: M
 
 - Depends on: B33
 - Files: `src/jobscraping/profiles/dani.py`,
-  `processing/candidate_filtering.py`, `selection_filtering.py`, `scoring.py`
+  `src/jobscraping/processing/scoring_mechanics.py`,
+  `src/jobscraping/processing/attributes.py`,
+  `src/jobscraping/processing/derive.py`, `src/jobscraping/data/language.py`,
+  `processing/candidate_filtering.py`, `selection_filtering.py`, `scoring.py`,
+  `tests/`
 
 ## Do
 
@@ -22,6 +26,23 @@ Status: done · Milestone: M6 Profiles · Phase 6 · Size: M
 today. After B29/B33 that value comes from the input record, so the profile
 function only needs the evidence and its policy values. Do not move
 `language_requirements.py` into `profiles/`; it is profile-neutral.
+
+Derivation reuses `data.language.analyze_postings_language(only_missing=True)`
+for both candidates and the removed delta, so language detection lives in the
+data layer and supplied annotations are never overwritten.
+
+## Known findings
+
+Left as-is because they are code this ticket only moves (see
+[checks](../README.md#linting-and-typing)):
+
+- Ruff, `processing/scoring_mechanics.py`: UP035 line 4; UP006 lines 24, 63, 64,
+  111, 114, 134, 137; PERF102 line 37; SIM102 line 94.
+- ty, `processing/scoring_mechanics.py`: `unsupported-operator` lines 63, 64,
+  134; `invalid-parameter-default` line 137; `missing-argument` /
+  `unknown-argument` lines 157–168.
+- ty, `profiles/dani.py`: `missing-union-attribute` in the nested scoring-table
+  lookup.
 
 ## Done when
 

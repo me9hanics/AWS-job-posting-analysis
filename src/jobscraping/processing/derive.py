@@ -11,7 +11,7 @@ from jobscraping.config.constants import (
     POSTINGS_HISTORY_FILENAME,
 )
 from jobscraping.config.models import ProfileConfig
-from jobscraping.data.language import LanguageEvidence, analyze_text_language
+from jobscraping.data.language import LanguageEvidence, analyze_postings_language
 from jobscraping.data.load import save_json
 from jobscraping.data.merge import merge_observations
 from jobscraping.processing.language_requirements import (
@@ -48,6 +48,7 @@ class ProfileRules(Protocol):
 
 def select_postings(postings, config: ProfileConfig, transformations=()):
     """Apply profile eligibility, threshold, and optional output transformations."""
+    # Callers normalise missing points; a stored ``None`` would not compare.
     selected = {
         key: posting
         for key, posting in postings.items()
@@ -91,14 +92,7 @@ def derive_profile_postings(
         if profile.is_candidate(posting, keywords)
     }
 
-    missing_language = [
-        key for key, posting in candidates.items() if "language" not in posting
-    ]
-    detected_languages = analyze_text_language(
-        [candidates[key].get("description", "") or "" for key in missing_language]
-    )
-    for key, language in zip(missing_language, detected_languages):
-        candidates[key]["language"] = language
+    analyze_postings_language(candidates, only_missing=True)
 
     for posting in candidates.values():
         if "guessed_required_languages" not in posting:
@@ -151,10 +145,9 @@ def derive_profile_postings(
     added = sort_dict_by_key(added, key="points", descending=True) if added else {}
     removed = sort_dict_by_key(removed, key="points", descending=True) if removed else {}
 
+    analyze_postings_language(removed, only_missing=True)
     for posting in removed.values():
         description = posting.get("description") or ""
-        if "language" not in posting:
-            posting["language"] = (analyze_text_language(description) or [None])[0]
         posting.update(
             profile.assess_language(
                 extract_language_requirements(

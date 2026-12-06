@@ -184,11 +184,21 @@ def analyze_text_language(texts) -> list:
 def analyze_postings_language(
     postings,
     description_key="description",
+    only_missing=False,
     **_kwargs,
 ):
-    """Annotate postings with detected language based on description text."""
-    descriptions = [posting.get(description_key, "") for posting in postings.values()]
+    """Annotate postings with detected language based on description text.
+
+    When ``only_missing`` is true, a record that already carries ``language``
+    keeps it (including an empty value).
+    """
+    keys = [
+        key
+        for key, posting in postings.items()
+        if not only_missing or "language" not in posting
+    ]
+    descriptions = [postings[key].get(description_key) or "" for key in keys]
     languages = analyze_text_language(descriptions)
-    for key, language in zip(postings.keys(), languages):
+    for key, language in zip(keys, languages):
         postings[key]["language"] = language
     return postings
